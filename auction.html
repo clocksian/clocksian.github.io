@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Topic Room — A Research Auction</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Work+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #10162b;
+    --ink-2: #171f3a;
+    --ink-3: #1e2747;
+    --parchment: #f6f0de;
+    --parchment-2: #efe7d0;
+    --parchment-line: #d8caa0;
+    --gold: #c9a227;
+    --gold-deep: #a9841c;
+    --crimson: #8c2330;
+    --crimson-deep: #6f1a24;
+    --ink-text: #221b10;
+    --text-light: #ece7d8;
+    --muted: #8d94b3;
+    --good: #4f8c5c;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    min-height: 100%;
+    background:
+      radial-gradient(ellipse at top, #1b2344 0%, var(--ink) 55%),
+      var(--ink);
+    color: var(--text-light);
+    font-family: 'Work Sans', sans-serif;
+  }
+  body { padding: 32px 20px 60px; }
+  h1, h2, h3 { font-family: 'Fraunces', serif; margin: 0; }
+  .eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    font-size: 11px;
+    color: var(--gold);
+  }
+  button {
+    font-family: 'Work Sans', sans-serif;
+    cursor: pointer;
+    border: none;
+    border-radius: 8px;
+    font-weight: 600;
+  }
+  button:focus-visible, input:focus-visible, textarea:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+  }
+  input, textarea {
+    font-family: 'Work Sans', sans-serif;
+    border-radius: 6px;
+    border: 1px solid var(--parchment-line);
+    padding: 8px 10px;
+    background: #fffdf7;
+    color: var(--ink-text);
+    font-size: 14px;
+  }
+  .page {
+    max-width: 1080px;
+    margin: 0 auto;
+  }
+  header.top {
+    text-align: center;
+    margin-bottom: 34px;
+  }
+  header.top h1 {
+    font-size: 42px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    margin: 8px 0 6px;
+  }
+  header.top p {
+    color: var(--muted);
+    font-size: 15px;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+  .rule {
+    width: 64px;
+    height: 2px;
+    background: var(--gold);
+    margin: 18px auto 0;
+  }
+
+  /* ---------- shared card ---------- */
+  .panel {
+    background: var(--ink-2);
+    border: 1px solid #29335a;
+    border-radius: var(--radius);
+    padding: 22px;
+  }
+
+  /* ---------- setup screen ---------- */
+  .setup-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 860px) {
+    .setup-grid { grid-template-columns: 1fr; }
+  }
+  .panel h2 {
+    font-size: 20px;
+    margin-bottom: 4px;
+  }
+  .panel .sub {
+    color: var(--muted);
+    font-size: 13px;
+    margin-bottom: 16px;
+  }
+  .field-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .field-row input { flex: 1; min-width: 0; }
+  .field-row input.small { flex: 0 0 100px; }
+  .add-btn {
+    background: var(--gold);
+    color: #241b04;
+    padding: 8px 16px;
+    white-space: nowrap;
+  }
+  .add-btn:hover { background: #ddb63a; }
+
+  .team-list, .config-list { list-style: none; margin: 14px 0 0; padding: 0; }
+  .team-chip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--ink-3);
+    border: 1px solid #303c68;
+    border-radius: 8px;
+    padding: 8px 12px;
+    margin-bottom: 8px;
+  }
+  .team-chip .paddle {
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--gold);
+    font-size: 12px;
+    margin-right: 10px;
+  }
+  .team-chip .meta { color: var(--muted); font-size: 12px; }
+  .remove-btn {
+    background: transparent;
+    color: var(--crimson);
+    font-size: 12px;
+    padding: 4px 8px;
+  }
+  .remove-btn:hover { color: #c33a49; }
+
+  .topic-card {
+    background: var(--parchment);
+    color: var(--ink-text);
+    border-radius: 8px;
+    padding: 14px;
+    margin-bottom: 12px;
+    border: 1px solid var(--parchment-line);
+  }
+  .topic-card .lot-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--crimson);
+    margin-bottom: 6px;
+    display: block;
+  }
+  .topic-card input, .topic-card textarea {
+    width: 100%;
+    margin-bottom: 6px;
+    background: #fffdf7;
+  }
+  .topic-card textarea { resize: vertical; min-height: 40px; font-size: 13px; }
+  .topic-card .opening-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: #5b5033;
+  }
+  .topic-card .opening-row input { width: 90px; }
+
+  .settings-row {
+    display: flex;
+    gap: 16px;
+    margin-top: 6px;
+    flex-wrap: wrap;
+  }
+  .settings-row label {
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .settings-row input { width: 120px; }
+
+  .cta-row {
+    text-align: center;
+    margin-top: 28px;
+  }
+  .cta-primary {
+    background: var(--crimson);
+    color: var(--text-light);
+    font-size: 16px;
+    padding: 14px 34px;
+    border-radius: 999px;
+    letter-spacing: 0.02em;
+  }
+  .cta-primary:hover { background: var(--crimson-deep); }
+  .cta-primary:disabled {
+    background: #384066;
+    color: var(--muted);
+    cursor: not-allowed;
+  }
+  .error-msg {
+    color: #e5a3a3;
+    font-size: 13px;
+    margin-top: 10px;
+    text-align: center;
+    min-height: 18px;
+  }
+
+  /* ---------- auction screen ---------- */
+  .auction-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .lot-progress {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .auction-layout {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .auction-layout { grid-template-columns: 1fr; }
+  }
+
+  .lot-display {
+    background: var(--parchment);
+    color: var(--ink-text);
+    border-radius: 14px;
+    padding: 30px 28px;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--parchment-line);
+    box-shadow: 0 24px 50px rgba(0,0,0,0.35);
+  }
+  .lot-display .lot-num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--crimson);
+  }
+  .lot-display h2 {
+    font-size: 30px;
+    margin: 8px 0 10px;
+    line-height: 1.15;
+  }
+  .lot-display .desc {
+    color: #524a33;
+    font-size: 14.5px;
+    line-height: 1.5;
+    margin-bottom: 22px;
+    border-left: 3px solid var(--gold);
+    padding-left: 12px;
+  }
+  .bid-now {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .bid-now .label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: #786b3f;
+  }
+  .bid-now .amount {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 44px;
+    font-weight: 600;
+    color: var(--crimson);
+    line-height: 1;
+  }
+  .bid-now .bidder {
+    font-size: 15px;
+    color: #3d3520;
+  }
+  .no-bids-note {
+    font-size: 13px;
+    color: #8a7d52;
+    font-style: italic;
+  }
+
+  .stamp {
+    position: absolute;
+    top: 30px;
+    right: 24px;
+    border: 4px solid var(--crimson);
+    color: var(--crimson);
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 700;
+    font-size: 22px;
+    letter-spacing: 0.14em;
+    padding: 8px 14px;
+    border-radius: 8px;
+    transform: rotate(-14deg) scale(0);
+    opacity: 0;
+    transition: transform 0.35s cubic-bezier(.2,1.4,.4,1), opacity 0.25s ease;
+  }
+  .stamp.show { transform: rotate(-14deg) scale(1); opacity: 1; }
+  @media (prefers-reduced-motion: reduce) {
+    .stamp { transition: none; }
+  }
+
+  .auctioneer-controls {
+    display: flex;
+    gap: 10px;
+    margin-top: 24px;
+    flex-wrap: wrap;
+  }
+  .btn-sell {
+    background: var(--gold);
+    color: #241b04;
+    padding: 12px 22px;
+    font-size: 14px;
+  }
+  .btn-sell:hover { background: #ddb63a; }
+  .btn-sell:disabled { background: #cfc6a8; color: #8b8360; cursor: not-allowed; }
+  .btn-nosale {
+    background: transparent;
+    border: 1px solid #a89a63;
+    color: #5c5231;
+    padding: 12px 18px;
+    font-size: 13px;
+  }
+  .btn-nosale:hover { background: rgba(0,0,0,0.05); }
+  .btn-next {
+    background: var(--crimson);
+    color: var(--text-light);
+    padding: 12px 22px;
+    font-size: 14px;
+  }
+  .btn-next:hover { background: var(--crimson-deep); }
+
+  /* bidders column */
+  .bidders-panel h3 {
+    font-size: 15px;
+    color: var(--gold);
+    margin-bottom: 4px;
+  }
+  .bidders-panel .sub { color: var(--muted); font-size: 12px; margin-bottom: 14px; }
+  .bidder-row {
+    background: var(--ink-3);
+    border: 1px solid #303c68;
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+  }
+  .bidder-row.leading { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold) inset; }
+  .bidder-row.passed { opacity: 0.45; }
+  .bidder-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .bidder-top .name {
+    font-weight: 600;
+    font-size: 14px;
+  }
+  .bidder-top .paddle {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--gold);
+  }
+  .bidder-budget {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .bidder-actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .btn-raise {
+    background: #2a355e;
+    color: var(--text-light);
+    font-size: 12px;
+    padding: 6px 10px;
+    border: 1px solid #3c4a80;
+  }
+  .btn-raise:hover { background: #34407a; }
+  .btn-pass {
+    background: transparent;
+    color: #c78b8b;
+    border: 1px solid #55344a;
+    font-size: 12px;
+    padding: 6px 10px;
+  }
+  .btn-pass:hover { background: rgba(140,35,48,0.15); }
+  .custom-bid-input {
+    width: 78px;
+    padding: 5px 6px;
+    font-size: 12px;
+  }
+  .tag-winner {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--good);
+  }
+  .tag-passed {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: #c78b8b;
+  }
+
+  /* ledger */
+  .ledger-panel {
+    margin-top: 18px;
+  }
+  .ledger-panel h3 { font-size: 13px; color: var(--gold); margin-bottom: 10px; }
+  .ledger-entries {
+    max-height: 220px;
+    overflow-y: auto;
+    border-top: 1px dashed #3c4a80;
+  }
+  .ledger-entry {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    padding: 7px 0;
+    border-bottom: 1px dashed #303c68;
+    color: var(--text-light);
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .ledger-entry .who { color: var(--muted); }
+  .ledger-empty {
+    font-size: 12px;
+    color: var(--muted);
+    padding: 12px 0;
+    font-style: italic;
+  }
+
+  /* ---------- results screen ---------- */
+  .results-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 6px;
+  }
+  .results-table th, .results-table td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid #29335a;
+    font-size: 14px;
+  }
+  .results-table th {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+  .results-table td.amount {
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--gold);
+  }
+  .no-sale-badge {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: #c78b8b;
+  }
+  .budget-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 14px;
+    margin-top: 18px;
+  }
+  .budget-card {
+    background: var(--ink-3);
+    border: 1px solid #303c68;
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .budget-card .name { font-weight: 600; margin-bottom: 6px; }
+  .budget-card .row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12.5px;
+    color: var(--muted);
+    font-family: 'IBM Plex Mono', monospace;
+    margin-bottom: 3px;
+  }
+  .budget-card .row b { color: var(--text-light); font-weight: 600; }
+  .section-title {
+    font-size: 20px;
+    margin: 30px 0 4px;
+  }
+  .restart-row { text-align: center; margin-top: 34px; }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="top">
+    <div class="eyebrow">The Topic Room</div>
+    <h1>A Research Auction</h1>
+    <p>Assemble your teams, set the purse, and bid it out — four topics, one gavel.</p>
+    <div class="rule"></div>
+  </header>
+
+  <!-- ===================== SETUP SCREEN ===================== -->
+  <section id="setupScreen">
+    <div class="setup-grid">
+
+      <div class="panel">
+        <h2>Seat the teams</h2>
+        <div class="sub">Add at least two teams of researchers. Each starts with the same purse unless you set one individually.</div>
+
+        <div class="field-row">
+          <input type="text" id="teamNameInput" placeholder="Team name (e.g. Lab Rats)" />
+          <input type="number" id="teamBudgetInput" class="small" placeholder="Purse" min="1" />
+          <button class="add-btn" id="addTeamBtn">Add team</button>
+        </div>
+
+        <ul class="team-list" id="teamList"></ul>
+      </div>
+
+      <div class="panel">
+        <h2>Set the lots</h2>
+        <div class="sub">Four topics go under the gavel, in this order. Edit the names, descriptions, and opening bids.</div>
+        <div id="topicConfigList"></div>
+
+        <div class="settings-row">
+          <label>Default starting purse
+            <input type="number" id="defaultBudgetInput" value="1000" min="1" />
+          </label>
+          <label>Minimum bid increment
+            <input type="number" id="incrementInput" value="25" min="1" />
+          </label>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="cta-row">
+      <button class="cta-primary" id="beginAuctionBtn">Open the auction</button>
+      <div class="error-msg" id="setupError"></div>
+    </div>
+  </section>
+
+  <!-- ===================== AUCTION SCREEN ===================== -->
+  <section id="auctionScreen" class="hidden">
+    <div class="auction-head">
+      <div class="lot-progress" id="lotProgress">Lot 1 of 4</div>
+      <div class="lot-progress" id="incrementNote"></div>
+    </div>
+
+    <div class="auction-layout">
+      <div>
+        <div class="lot-display" id="lotDisplay">
+          <div class="stamp" id="soldStamp">SOLD</div>
+          <div class="lot-num" id="lotNum">Lot I</div>
+          <h2 id="lotTitle">Topic title</h2>
+          <p class="desc" id="lotDesc">Topic description.</p>
+
+          <div class="bid-now" id="bidNowBlock">
+            <span class="label">Current bid</span>
+            <span class="amount" id="currentBidAmount">—</span>
+            <span class="bidder" id="currentBidder"></span>
+          </div>
+          <div class="no-bids-note" id="noBidsNote">No bids yet — opening bid required.</div>
+
+          <div class="auctioneer-controls">
+            <button class="btn-sell" id="sellBtn" disabled>Sell the lot</button>
+            <button class="btn-nosale" id="noSaleBtn">No sale — pass this lot</button>
+            <button class="btn-next hidden" id="nextLotBtn">Next lot →</button>
+          </div>
+        </div>
+
+        <div class="panel ledger-panel">
+          <h3>Saleroom log — this lot</h3>
+          <div class="ledger-entries" id="ledgerEntries">
+            <div class="ledger-empty">Bidding hasn't opened on this lot yet.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel bidders-panel">
+        <h3>Paddles in the room</h3>
+        <div class="sub">Raise on behalf of a team, or have them pass on this lot.</div>
+        <div id="biddersList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== RESULTS SCREEN ===================== -->
+  <section id="resultsScreen" class="hidden">
+    <div class="panel">
+      <h2>The gavel falls — final results</h2>
+      <table class="results-table">
+        <thead>
+          <tr><th>Lot</th><th>Topic</th><th>Won by</th><th>Final price</th></tr>
+        </thead>
+        <tbody id="resultsTableBody"></tbody>
+      </table>
+    </div>
+
+    <div class="section-title">Team ledgers</div>
+    <div class="budget-summary" id="budgetSummary"></div>
+
+    <div class="section-title">Full saleroom log</div>
+    <div class="panel">
+      <div class="ledger-entries" id="fullLedger" style="max-height:320px;"></div>
+    </div>
+
+    <div class="restart-row">
+      <button class="cta-primary" id="restartBtn">Start a new auction</button>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---------------------------------------------------------------
+  // State
+  // ---------------------------------------------------------------
+  var state = {
+    screen: 'setup',
+    teams: [],           // {id, paddle, name, budget, startingBudget, spent}
+    nextPaddle: 1,
+    topics: [
+      { name: 'Generative AI in Public Policy', desc: 'Studying how generative models are reshaping regulation, governance, and administrative decision-making.', opening: 100 },
+      { name: 'Algorithmic Fairness in Hiring', desc: 'Investigating bias, auditing methods, and accountability structures in automated hiring pipelines.', opening: 100 },
+      { name: 'Human-AI Trust in High-Stakes Settings', desc: 'Examining how trust calibrates (or miscalibrates) between people and AI systems in medicine, law, and finance.', opening: 100 },
+      { name: 'The Economics of Open-Source Models', desc: 'Analyzing incentive structures, sustainability, and competitive dynamics around open-weight AI releases.', opening: 100 }
+    ],
+    increment: 25,
+    defaultBudget: 1000,
+
+    // auction runtime
+    currentLotIndex: 0,
+    currentBid: null,     // {teamId, amount}
+    passedTeamIds: {},    // teamId -> true for current lot
+    lotLedger: [],        // entries for current lot: {text}
+    fullLedger: [],       // entries across all lots
+    results: []            // {topicName, winnerName, amount} | {topicName, noSale:true}
+  };
+
+  // ---------------------------------------------------------------
+  // Helpers
+  // ---------------------------------------------------------------
+  function fmt(n) {
+    return '$' + Number(n).toLocaleString();
+  }
+  function romanize(n) {
+    var map = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
+    return map[n - 1] || String(n);
+  }
+  function el(id) { return document.getElementById(id); }
+  function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+
+  // ---------------------------------------------------------------
+  // SETUP SCREEN
+  // ---------------------------------------------------------------
+  function renderTeamList() {
+    var list = el('teamList');
+    clear(list);
+    state.teams.forEach(function (team) {
+      var li = document.createElement('li');
+      li.className = 'team-chip';
+
+      var left = document.createElement('div');
+      var paddleSpan = document.createElement('span');
+      paddleSpan.className = 'paddle';
+      paddleSpan.textContent = 'No. ' + String(team.paddle).padStart(2, '0');
+      var nameSpan = document.createElement('span');
+      nameSpan.textContent = team.name;
+      left.appendChild(paddleSpan);
+      left.appendChild(nameSpan);
+
+      var meta = document.createElement('span');
+      meta.className = 'meta';
+      meta.textContent = fmt(team.budget) + ' purse';
+
+      var removeBtn = document.createElement('button');
+      removeBtn.className = 'remove-btn';
+      removeBtn.textContent = 'Remove';
+      removeBtn.addEventListener('click', function () {
+        state.teams = state.teams.filter(function (t) { return t.id !== team.id; });
+        renderTeamList();
+      });
+
+      var right = document.createElement('div');
+      right.style.display = 'flex';
+      right.style.alignItems = 'center';
+      right.style.gap = '10px';
+      right.appendChild(meta);
+      right.appendChild(removeBtn);
+
+      li.appendChild(left);
+      li.appendChild(right);
+      list.appendChild(li);
+    });
+  }
+
+  function addTeam() {
+    var nameInput = el('teamNameInput');
+    var budgetInput = el('teamBudgetInput');
+    var name = nameInput.value.trim();
+    var defaultBudget = Number(el('defaultBudgetInput').value) || 1000;
+    var budget = Number(budgetInput.value) || defaultBudget;
+
+    if (!name) {
+      showSetupError('Give the team a name before adding it.');
+      return;
+    }
+    if (state.teams.some(function (t) { return t.name.toLowerCase() === name.toLowerCase(); })) {
+      showSetupError('That team name is already at the table.');
+      return;
+    }
+
+    state.teams.push({
+      id: 'team-' + Date.now() + '-' + Math.random().toString(16).slice(2),
+      paddle: state.nextPaddle++,
+      name: name,
+      budget: budget,
+      startingBudget: budget,
+      spent: 0
+    });
+
+    nameInput.value = '';
+    budgetInput.value = '';
+    nameInput.focus();
+    showSetupError('');
+    renderTeamList();
+  }
+
+  function renderTopicConfig() {
+    var container = el('topicConfigList');
+    clear(container);
+    state.topics.forEach(function (topic, idx) {
+      var card = document.createElement('div');
+      card.className = 'topic-card';
+
+      var label = document.createElement('span');
+      label.className = 'lot-label';
+      label.textContent = 'Lot ' + romanize(idx + 1);
+      card.appendChild(label);
+
+      var nameInput = document.createElement('input');
+      nameInput.type = 'text';
+      nameInput.value = topic.name;
+      nameInput.placeholder = 'Topic name';
+      nameInput.addEventListener('input', function () { topic.name = nameInput.value; });
+      card.appendChild(nameInput);
+
+      var descInput = document.createElement('textarea');
+      descInput.value = topic.desc;
+      descInput.placeholder = 'Short description of the topic';
+      descInput.addEventListener('input', function () { topic.desc = descInput.value; });
+      card.appendChild(descInput);
+
+      var openingRow = document.createElement('div');
+      openingRow.className = 'opening-row';
+      var openingLabel = document.createElement('span');
+      openingLabel.textContent = 'Opening bid:';
+      var openingInput = document.createElement('input');
+      openingInput.type = 'number';
+      openingInput.min = '1';
+      openingInput.value = topic.opening;
+      openingInput.addEventListener('input', function () {
+        topic.opening = Number(openingInput.value) || 1;
+      });
+      openingRow.appendChild(openingLabel);
+      openingRow.appendChild(openingInput);
+      card.appendChild(openingRow);
+
+      container.appendChild(card);
+    });
+  }
+
+  function showSetupError(msg) {
+    el('setupError').textContent = msg || '';
+  }
+
+  function validateSetup() {
+    if (state.teams.length < 2) return 'Add at least two teams before opening the auction.';
+    for (var i = 0; i < state.topics.length; i++) {
+      if (!state.topics[i].name.trim()) return 'Every lot needs a topic name.';
+      if (!state.topics[i].opening || state.topics[i].opening < 1) return 'Every lot needs a valid opening bid.';
+    }
+    return null;
+  }
+
+  function beginAuction() {
+    state.increment = Number(el('incrementInput').value) || 25;
+    var err = validateSetup();
+    if (err) { showSetupError(err); return; }
+    showSetupError('');
+    state.currentLotIndex = 0;
+    state.results = [];
+    state.fullLedger = [];
+    setScreen('auction');
+    startLot();
+  }
+
+  // ---------------------------------------------------------------
+  // AUCTION SCREEN
+  // ---------------------------------------------------------------
+  function currentTopic() { return state.topics[state.currentLotIndex]; }
+
+  function startLot() {
+    state.currentBid = null;
+    state.passedTeamIds = {};
+    state.lotLedger = [];
+    el('soldStamp').classList.remove('show');
+    el('nextLotBtn').classList.add('hidden');
+    el('sellBtn').classList.remove('hidden');
+    el('noSaleBtn').classList.remove('hidden');
+    renderAuction();
+  }
+
+  function minNextBid() {
+    var topic = currentTopic();
+    if (!state.currentBid) return topic.opening;
+    return state.currentBid.amount + state.increment;
+  }
+
+  function activeTeamsRemaining() {
+    return state.teams.filter(function (t) { return !state.passedTeamIds[t.id]; });
+  }
+
+  function placeBid(team, amount) {
+    var minBid = minNextBid();
+    if (amount < minBid) {
+      flashLedger('Bid of ' + fmt(amount) + ' from ' + team.name + ' rejected — below minimum of ' + fmt(minBid) + '.');
+      return;
+    }
+    if (amount > team.budget) {
+      flashLedger(team.name + ' cannot cover ' + fmt(amount) + ' — only ' + fmt(team.budget) + ' remains.');
+      return;
+    }
+    state.currentBid = { teamId: team.id, amount: amount };
+    logEntry(team.name + ' (No. ' + String(team.paddle).padStart(2, '0') + ') bids ' + fmt(amount) + '.');
+    renderAuction();
+  }
+
+  function passTeam(team) {
+    state.passedTeamIds[team.id] = true;
+    logEntry(team.name + ' passes on this lot.');
+    renderAuction();
+  }
+
+  function logEntry(text) {
+    var stamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    state.lotLedger.push({ text: text, stamp: stamp });
+    renderLedger();
+  }
+  function flashLedger(text) {
+    logEntry(text);
+  }
+
+  function renderLedger() {
+    var container = el('ledgerEntries');
+    clear(container);
+    if (state.lotLedger.length === 0) {
+      var empty = document.createElement('div');
+      empty.className = 'ledger-empty';
+      empty.textContent = "Bidding hasn't opened on this lot yet.";
+      container.appendChild(empty);
+      return;
+    }
+    state.lotLedger.slice().reverse().forEach(function (entry) {
+      var row = document.createElement('div');
+      row.className = 'ledger-entry';
+      var text = document.createElement('span');
+      text.textContent = entry.text;
+      var who = document.createElement('span');
+      who.className = 'who';
+      who.textContent = entry.stamp;
+      row.appendChild(text);
+      row.appendChild(who);
+      container.appendChild(row);
+    });
+    container.scrollTop = 0;
+  }
+
+  function renderAuction() {
+    var topic = currentTopic();
+    el('lotProgress').textContent = 'Lot ' + (state.currentLotIndex + 1) + ' of ' + state.topics.length;
+    el('incrementNote').textContent = 'Increment ' + fmt(state.increment);
+    el('lotNum').textContent = 'Lot ' + romanize(state.currentLotIndex + 1);
+    el('lotTitle').textContent = topic.name || 'Untitled topic';
+    el('lotDesc').textContent = topic.desc || '';
+
+    if (state.currentBid) {
+      var team = state.teams.find(function (t) { return t.id === state.currentBid.teamId; });
+      el('bidNowBlock').classList.remove('hidden');
+      el('noBidsNote').classList.add('hidden');
+      el('currentBidAmount').textContent = fmt(state.currentBid.amount);
+      el('currentBidder').textContent = team ? ('to ' + team.name + ' (No. ' + String(team.paddle).padStart(2, '0') + ')') : '';
+      el('sellBtn').disabled = false;
+    } else {
+      el('bidNowBlock').classList.add('hidden');
+      el('noBidsNote').classList.remove('hidden');
+      el('noBidsNote').textContent = 'No bids yet — opening bid is ' + fmt(topic.opening) + '.';
+      el('sellBtn').disabled = true;
+    }
+
+    renderLedger();
+    renderBidders();
+  }
+
+  function renderBidders() {
+    var container = el('biddersList');
+    clear(container);
+    var minBid = minNextBid();
+
+    state.teams.forEach(function (team) {
+      var row = document.createElement('div');
+      var isLeading = state.currentBid && state.currentBid.teamId === team.id;
+      var isPassed = !!state.passedTeamIds[team.id];
+      row.className = 'bidder-row' + (isLeading ? ' leading' : '') + (isPassed ? ' passed' : '');
+
+      var top = document.createElement('div');
+      top.className = 'bidder-top';
+      var name = document.createElement('span');
+      name.className = 'name';
+      name.textContent = team.name;
+      var paddle = document.createElement('span');
+      paddle.className = 'paddle';
+      paddle.textContent = 'No. ' + String(team.paddle).padStart(2, '0');
+      top.appendChild(name);
+      top.appendChild(paddle);
+      row.appendChild(top);
+
+      var budgetLine = document.createElement('div');
+      budgetLine.className = 'bidder-budget';
+      budgetLine.textContent = fmt(team.budget) + ' available';
+      row.appendChild(budgetLine);
+
+      if (isLeading) {
+        var tag = document.createElement('div');
+        tag.className = 'tag-winner';
+        tag.textContent = '● Currently leading';
+        row.appendChild(tag);
+      } else if (isPassed) {
+        var ptag = document.createElement('div');
+        ptag.className = 'tag-passed';
+        ptag.textContent = '✕ Passed on this lot';
+        row.appendChild(ptag);
+      } else {
+        var actions = document.createElement('div');
+        actions.className = 'bidder-actions';
+
+        var canAffordMin = team.budget >= minBid;
+
+        var raiseBtn = document.createElement('button');
+        raiseBtn.className = 'btn-raise';
+        raiseBtn.textContent = 'Bid ' + fmt(minBid);
+        raiseBtn.disabled = !canAffordMin;
+        raiseBtn.addEventListener('click', function () { placeBid(team, minBid); });
+        actions.appendChild(raiseBtn);
+
+        var customInput = document.createElement('input');
+        customInput.type = 'number';
+        customInput.className = 'custom-bid-input';
+        customInput.placeholder = String(minBid);
+        customInput.min = String(minBid);
+        actions.appendChild(customInput);
+
+        var customBtn = document.createElement('button');
+        customBtn.className = 'btn-raise';
+        customBtn.textContent = 'Bid';
+        customBtn.addEventListener('click', function () {
+          var val = Number(customInput.value);
+          if (!val) { flashLedger('Enter a bid amount for ' + team.name + '.'); return; }
+          placeBid(team, val);
+          customInput.value = '';
+        });
+        actions.appendChild(customBtn);
+
+        var passBtn = document.createElement('button');
+        passBtn.className = 'btn-pass';
+        passBtn.textContent = 'Pass';
+        passBtn.addEventListener('click', function () { passTeam(team); });
+        actions.appendChild(passBtn);
+
+        row.appendChild(actions);
+      }
+
+      container.appendChild(row);
+    });
+  }
+
+  function sellLot() {
+    if (!state.currentBid) return;
+    var topic = currentTopic();
+    var team = state.teams.find(function (t) { return t.id === state.currentBid.teamId; });
+    var amount = state.currentBid.amount;
+
+    team.budget -= amount;
+    team.spent += amount;
+
+    logEntry('SOLD — ' + topic.name + ' to ' + team.name + ' for ' + fmt(amount) + '.');
+    state.fullLedger.push({
+      lot: 'Lot ' + romanize(state.currentLotIndex + 1),
+      text: topic.name + ' — sold to ' + team.name + ' for ' + fmt(amount) + '.'
+    });
+    state.results.push({ topicName: topic.name, winnerName: team.name, amount: amount, noSale: false });
+
+    el('soldStamp').classList.add('show');
+    el('sellBtn').classList.add('hidden');
+    el('noSaleBtn').classList.add('hidden');
+    el('nextLotBtn').classList.remove('hidden');
+    renderBidders();
+  }
+
+  function noSaleLot() {
+    var topic = currentTopic();
+    logEntry('NO SALE — ' + topic.name + ' passes without a winning bid.');
+    state.fullLedger.push({
+      lot: 'Lot ' + romanize(state.currentLotIndex + 1),
+      text: topic.name + ' — no sale.'
+    });
+    state.results.push({ topicName: topic.name, noSale: true });
+
+    el('sellBtn').classList.add('hidden');
+    el('noSaleBtn').classList.add('hidden');
+    el('nextLotBtn').classList.remove('hidden');
+  }
+
+  function goToNextLot() {
+    // fold current lot's ledger into full ledger (bids, not just outcome) for the results screen
+    state.currentLotIndex++;
+    if (state.currentLotIndex >= state.topics.length) {
+      setScreen('results');
+      renderResults();
+    } else {
+      startLot();
+    }
+  }
+
+  // ---------------------------------------------------------------
+  // RESULTS SCREEN
+  // ---------------------------------------------------------------
+  function renderResults() {
+    var tbody = el('resultsTableBody');
+    clear(tbody);
+    state.results.forEach(function (r, idx) {
+      var tr = document.createElement('tr');
+
+      var tdLot = document.createElement('td');
+      tdLot.textContent = romanize(idx + 1);
+      tr.appendChild(tdLot);
+
+      var tdTopic = document.createElement('td');
+      tdTopic.textContent = r.topicName;
+      tr.appendChild(tdTopic);
+
+      var tdWinner = document.createElement('td');
+      var tdAmount = document.createElement('td');
+      tdAmount.className = 'amount';
+      if (r.noSale) {
+        var badge = document.createElement('span');
+        badge.className = 'no-sale-badge';
+        badge.textContent = 'No sale';
+        tdWinner.appendChild(badge);
+        tdAmount.textContent = '—';
+      } else {
+        tdWinner.textContent = r.winnerName;
+        tdAmount.textContent = fmt(r.amount);
+      }
+      tr.appendChild(tdWinner);
+      tr.appendChild(tdAmount);
+      tbody.appendChild(tr);
+    });
+
+    var summary = el('budgetSummary');
+    clear(summary);
+    state.teams.forEach(function (team) {
+      var card = document.createElement('div');
+      card.className = 'budget-card';
+
+      var name = document.createElement('div');
+      name.className = 'name';
+      name.textContent = team.name + ' (No. ' + String(team.paddle).padStart(2, '0') + ')';
+      card.appendChild(name);
+
+      var wonTopics = state.results.filter(function (r) { return !r.noSale && r.winnerName === team.name; });
+
+      var rowStart = document.createElement('div');
+      rowStart.className = 'row';
+      rowStart.innerHTML = '<span>Starting purse</span><b>' + fmt(team.startingBudget) + '</b>';
+      card.appendChild(rowStart);
+
+      var rowSpent = document.createElement('div');
+      rowSpent.className = 'row';
+      rowSpent.innerHTML = '<span>Total spent</span><b>' + fmt(team.spent) + '</b>';
+      card.appendChild(rowSpent);
+
+      var rowLeft = document.createElement('div');
+      rowLeft.className = 'row';
+      rowLeft.innerHTML = '<span>Remaining</span><b>' + fmt(team.budget) + '</b>';
+      card.appendChild(rowLeft);
+
+      var rowWon = document.createElement('div');
+      rowWon.className = 'row';
+      rowWon.innerHTML = '<span>Topics won</span><b>' + (wonTopics.length || 'None') + '</b>';
+      card.appendChild(rowWon);
+
+      summary.appendChild(card);
+    });
+
+    var fullLedgerEl = el('fullLedger');
+    clear(fullLedgerEl);
+    if (state.fullLedger.length === 0) {
+      var empty = document.createElement('div');
+      empty.className = 'ledger-empty';
+      empty.textContent = 'No lots were sold.';
+      fullLedgerEl.appendChild(empty);
+    } else {
+      state.fullLedger.forEach(function (entry) {
+        var row = document.createElement('div');
+        row.className = 'ledger-entry';
+        var text = document.createElement('span');
+        text.textContent = entry.text;
+        var who = document.createElement('span');
+        who.className = 'who';
+        who.textContent = entry.lot;
+        row.appendChild(text);
+        row.appendChild(who);
+        fullLedgerEl.appendChild(row);
+      });
+    }
+  }
+
+  function restartAuction() {
+    state.teams.forEach(function (team) {
+      team.budget = team.startingBudget;
+      team.spent = 0;
+    });
+    state.currentLotIndex = 0;
+    state.results = [];
+    state.fullLedger = [];
+    setScreen('setup');
+    renderTeamList();
+    renderTopicConfig();
+  }
+
+  // ---------------------------------------------------------------
+  // Screen switching
+  // ---------------------------------------------------------------
+  function setScreen(name) {
+    state.screen = name;
+    el('setupScreen').classList.toggle('hidden', name !== 'setup');
+    el('auctionScreen').classList.toggle('hidden', name !== 'auction');
+    el('resultsScreen').classList.toggle('hidden', name !== 'results');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ---------------------------------------------------------------
+  // Wire up events
+  // ---------------------------------------------------------------
+  el('addTeamBtn').addEventListener('click', addTeam);
+  el('teamNameInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') addTeam(); });
+  el('teamBudgetInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') addTeam(); });
+  el('beginAuctionBtn').addEventListener('click', beginAuction);
+  el('sellBtn').addEventListener('click', sellLot);
+  el('noSaleBtn').addEventListener('click', noSaleLot);
+  el('nextLotBtn').addEventListener('click', goToNextLot);
+  el('restartBtn').addEventListener('click', restartAuction);
+
+  // initial render
+  renderTeamList();
+  renderTopicConfig();
+})();
+</script>
+</body>
+</html>
